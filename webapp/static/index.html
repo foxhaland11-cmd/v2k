@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V2K · v1.4.1</title>
+<link rel="stylesheet" href="/static/app.css?v=0.11.0">
+<link rel="stylesheet" href="/static/workbench.css?v=1.4.1">
+<link rel="stylesheet" href="/static/analysis_topics.css?v=1.4.1">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>V2K</div>
+  <nav class="tabs" role="tablist" aria-label="工作台页面" aria-orientation="vertical">
+    <button id="tab-button-workbench" class="tab active" role="tab" aria-selected="true" aria-controls="tab-workbench" data-tab="workbench">转写任务</button>
+    <button id="tab-button-distill-tasks" class="tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-distill-tasks" data-tab="distill-tasks">蒸馏任务</button>
+    <button id="tab-button-library" class="tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-library" data-tab="library">稿件库 <span class="badge" id="lib-count">0</span></button>
+    <div id="library-menu" class="side-submenu" role="group" aria-label="稿件库分类" hidden>
+      <button id="menu-manuscripts" type="button" aria-controls="library-all" aria-current="page">全部稿件</button>
+      <button id="menu-research" type="button" aria-controls="library-research">人物和领域</button>
+    </div>
+    <button id="tab-button-distillation" class="tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-distillation" data-tab="distillation">蒸馏成果</button>
+    <button id="tab-button-config" class="tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="tab-config" data-tab="config">设置</button>
+  </nav>
+  <nav id="settings-menu" class="side-submenu" aria-label="设置分类" hidden>
+    <button id="settings-platforms" type="button" aria-controls="tab-config" aria-current="page">转写平台</button>
+    <button id="settings-shared" type="button" aria-controls="tab-config">公用配置</button>
+  </nav>
+  <span class="review-label">v1.4.1</span>
+</header>
+
+<main>
+  <div id="connection-banner" class="connection-banner" role="status" aria-live="polite">
+    <span id="connection-message">正在读取配置与任务状态…</span>
+    <button id="btn-reload-state" type="button" disabled>重试连接</button>
+  </div>
+  <div id="global-task" class="global-task" role="status" aria-live="polite" hidden>
+    <span id="global-task-summary"></span><button id="btn-view-running-task" type="button">查看运行任务</button>
+  </div>
+  <section id="tab-workbench" class="tabpanel" role="tabpanel" aria-labelledby="tab-button-workbench">
+    <div class="page-heading review-heading"><h1>转写任务</h1><button id="review-new" class="primary" type="button"><span aria-hidden="true">＋</span> 新建转写</button></div>
+    <div class="review-tools">
+      <select id="review-filter" aria-label="按平台筛选"><option value="all">全部平台</option><option value="run">B站</option><option value="douyin">抖音</option><option value="youtube">YouTube</option><option value="xiaoetong">小鹅通</option></select>
+      <input id="review-search" type="search" aria-label="搜索任务" placeholder="搜索任务">
+      <details id="review-platform-menu"><summary>平台操作</summary><div class="review-menu-options"><button data-review-platform="run" type="button">B站</button><button data-review-platform="douyin" type="button">抖音</button><button data-review-platform="youtube" type="button">YouTube</button><button data-review-platform="xiaoetong" type="button">小鹅通</button></div></details>
+    </div>
+    <div class="review-list">
+      <table aria-label="转写任务列表">
+        <thead><tr><th scope="col">任务</th><th scope="col">来源</th><th scope="col">进度</th><th scope="col">状态</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead>
+        <tbody id="review-rows"></tbody>
+      </table>
+      <p id="review-empty" class="review-empty" role="status">正在读取任务…</p>
+    </div>
+  </section>
+  <button id="review-back" type="button" class="mini" hidden>← 返回转写任务</button>
+  <dialog id="review-intake" aria-labelledby="review-intake-title">
+    <form id="review-intake-form">
+      <div class="page-heading"><h2 id="review-intake-title">新建转写</h2><button id="review-close" type="button" class="mini">取消</button></div>
+      <div class="field"><label for="review-input">视频、合集链接或分享文本</label><textarea id="review-input" rows="5" maxlength="32768" required aria-describedby="review-input-error"></textarea></div>
+      <p id="review-input-error" class="form-msg err" role="alert" hidden></p>
+      <div class="review-intake-actions"><button type="submit" class="primary">预览 →</button></div>
+    </form>
+  </dialog>
+  <!-- ==================== 运行台 ==================== -->
+  <section id="tab-run" class="tabpanel" role="region" aria-label="B站转写" hidden>
+    <div class="page-heading"><div><h1>B站转写</h1><p class="hint">恢复 B站历史任务，或获取清单、填写视频链接。每个投稿处理全部分 P。</p></div><button type="button" data-open-config="bilibili">B站配置</button></div>
+    <section class="panel task-history" aria-labelledby="task-history-heading">
+      <div class="section-title"><span class="step-number">1</span><h2 id="task-history-heading">选择或保存任务</h2></div>
+      <div class="history-controls"><label for="task-record-select">历史任务号</label><select id="task-record-select"><option value="">新任务 / 尚无历史任务</option></select><button id="btn-load-record" type="button">载入任务</button><button data-delete-history="btn-load-record" type="button" disabled>删除任务…</button><button id="btn-save-record" type="button">保存为任务号</button></div>
+      <p id="task-record-summary" class="hint" role="status">采集结果和任务配置会保留在本机，可随时从历史任务恢复。</p>
+      <p id="task-record-msg" class="form-msg" role="status" aria-live="polite"></p>
+      <p id="run-config-summary" class="hint"></p>
+      <div class="platform-context">
+        <div class="field"><label for="r-platform">新任务来源平台</label><select id="r-platform" aria-describedby="platform-capability"><option value="bilibili">B站 · 可执行</option><option value="youtube">YouTube · 打开独立页</option><option value="douyin">抖音 · 打开独立页</option><option value="xiaoetong">小鹅通 · 打开独立页</option></select></div>
+        <p id="platform-capability" class="hint" role="status">B站支持获取清单、分批处理及失败恢复。历史任务沿用原平台。</p>
+      </div>
+    </section>
+    <div class="run-grid">
+      <div class="run-workspace">
+        <details id="source-details" class="panel source-panel" data-platform-bilibili open>
+          <summary><span class="step-number">2</span><strong id="source-heading">B站采集与选择批次</strong><span id="source-summary" class="hint">获取清单或导入已保存批次</span></summary>
+        <div class="field" id="browser-list-field">
+          <label for="r-browser-url">从 UP 主投稿页或指定合集获取 BV</label>
+          <input id="r-browser-url" type="url" maxlength="2048" placeholder="https://space.bilibili.com/你的UID/lists/合集ID?type=season" aria-describedby="browser-list-help">
+          <details class="run-help"><summary>采集说明与登录方式</summary><p id="browser-list-help" class="hint">要采集合集，请先在 UP 主空间打开具体合集，粘贴带有合集编号和 type=season 的详情链接。工作台只读取该合集，按展示顺序翻页去重。粘贴 UP 主主页或投稿首页则采集投稿列表，不增加随机等待或逐请求间隔。需要登录时在独立 Edge 窗口操作。遇到拦截、验证或翻页无进展时，保留已获取结果。获取 BV 后可先核对清单，再导入批次开始转写。</p></details>
+          <label for="r-browser-scope">结果范围</label>
+          <select id="r-browser-scope" aria-describedby="browser-scope-help"><option value="all">全部视频</option><option value="charge">仅充电专属</option></select>
+          <details class="run-help"><summary>筛选范围说明</summary><p id="browser-scope-help" class="hint">“全部视频”指本次投稿列表或指定合集内的视频。“仅充电专属”按页面明确标识筛选。切换范围会沿用已获取清单。</p></details>
+          <div class="actions">
+            <button id="btn-browser-list" type="button" disabled>获取 BV</button>
+            <button id="btn-browser-stop" type="button" disabled>停止获取</button>
+          </div>
+          <p id="browser-list-status" class="hint" aria-live="polite">尚未获取。现有 BV、链接和待办会保留。</p>
+          <p id="browser-list-msg" class="form-msg" role="status"></p>
+          <div id="browser-list-result" class="input-preview" hidden>
+            <p id="browser-list-summary"></p>
+            <label for="r-browser-batch">选择填入批次</label>
+            <select id="r-browser-batch" aria-describedby="browser-list-summary" disabled></select>
+            <ul id="browser-list-items" aria-label="所选批次的投稿"></ul>
+            <p id="batch-position" class="batch-position" role="status"></p>
+            <div class="actions"><button id="btn-browser-apply" type="button" disabled>导入所选批次</button><button id="btn-next-batch" type="button" disabled>导入下一批</button><button id="btn-whole-season" type="button" aria-describedby="whole-season-help" hidden disabled>转写整个合集</button></div>
+            <p class="hint">每批最多 100 条。采集结果与所选批次随任务号保存；历史任务可直接恢复，导入后仍需确认并启动执行。</p>
+            <p id="whole-season-help" class="hint" hidden></p>
+          </div>
+        </div>
+
+        </details>
+        <section class="panel inputs-panel" aria-labelledby="inputs-heading" data-platform-bilibili>
+          <div class="section-title"><span class="step-number">3</span><h2 id="inputs-heading">本批视频</h2></div>
+        <details class="task-options"><summary>输入或编辑 BV 号清单</summary>
+        <div class="field">
+          <label for="r-bvids">BV 号列表（每行一个，可选）</label>
+          <textarea id="r-bvids" rows="3" aria-describedby="bvid-error" placeholder="BV1xxxxxxxxx&#10;BV1yyyyyyyyy"></textarea>
+          <p id="bvid-error" class="hint-err" hidden></p>
+        </div>
+        </details>
+        <div class="field">
+          <label for="r-urls">视频链接或 BV 号</label>
+          <textarea id="r-urls" rows="3" maxlength="32768" placeholder="https://www.bilibili.com/video/BV1xxxxxxxxx"></textarea>
+          <p class="hint">每行一条，最多 100 条。分 P 链接会转写整个视频。</p>
+          <button id="btn-preview" type="button">预览视频列表</button>
+          <div id="input-preview" class="input-preview" aria-live="polite" hidden></div>
+        </div>
+        <details class="task-options"><summary>本次选项<span id="review-options-run"></span></summary>
+        <div class="fields-inline">
+          <div class="field grow">
+            <label for="r-mid">UP主 UID（覆盖）</label>
+            <input id="r-mid" placeholder="留空 = 使用配置页保存的 UID" data-rule="uint-or-empty" data-msg="UID 必须是纯数字，且不超过 9007199254740991">
+          </div>
+          <div class="field grow">
+            <label for="r-limit">最多扫描视频数</label>
+            <input id="r-limit" type="number" min="1" placeholder="全部" data-rule="posint-or-empty" data-msg="必须是正整数">
+            <p class="hint">每次新扫描都从最新投稿开始；反复填 5 不会自动翻到下一批。</p>
+          </div>
+          <div class="field grow">
+            <label for="r-model">模型覆盖</label>
+            <select id="r-model">
+              <option value="">用配置</option>
+              <option value="tiny">tiny</option>
+              <option value="base">base</option>
+              <option value="small">small</option>
+              <option value="medium">medium</option>
+              <option value="large-v3">large-v3</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="r-language">本次语言覆盖</label>
+          <input id="r-language" list="language-options" placeholder="留空 = 已保存语言；auto / zh / en">
+          <p class="hint">已完成稿件仍会跳过；如需改语言重新处理，请勾选“强制重跑”。</p>
+          <datalist id="language-options"><option value="auto"><option value="zh"><option value="en"></datalist>
+        </div>
+        <div class="field checks">
+          <label class="check"><input type="checkbox" id="r-force"> 强制重跑（忽略已完成）</label>
+          <label class="check"><input type="checkbox" id="r-nosub"> 跳过字幕，全部本地转写</label>
+        </div>
+        </details>
+
+          <details class="run-help"><summary>扫描、请求与停止规则</summary>
+        <p id="task-pacing" class="hint">先取完本次扫描范围的清单，再获取字幕或下载音频。接口清单扫描每页首次请求、每个需联网的视频开始前均随机等待 30–120 秒。浏览器获取 BV 不增加这些等待。刚检查成功的第一页可在 60 秒内复用一次，后续页重新核对；已有稿件直接跳过，运行任务的随机等待可立即停止。</p>
+          </details>
+        </section>
+        <section id="platform-unavailable" class="panel" aria-labelledby="platform-unavailable-heading" hidden>
+          <h2 id="platform-unavailable-heading">当前来源能力</h2>
+          <p class="hint">此平台暂不能启动处理任务。已填写的 B站输入会保留，现有 B站任务不会改派。</p>
+          <div id="recognition-only">
+            <div class="field"><label for="recognition-input">视频链接 / 分享文本（每行一条）</label><textarea id="recognition-input" rows="4" maxlength="32768" placeholder="粘贴当前平台的视频链接或分享文本"></textarea></div>
+            <button id="btn-recognize" type="button">仅识别输入</button>
+            <div id="recognition-result" class="input-preview" role="status" aria-live="polite" hidden></div>
+          </div>
+        </section>
+      </div>
+      <section class="panel monitor-panel" aria-labelledby="monitor-heading">
+        <div class="section-title"><span class="step-number">4</span><h2 id="monitor-heading">B站任务 · 执行与监控</h2></div>
+        <div class="field" id="r-artifact-dir-field"><label for="r-artifact-dir">产物目录（可选）</label><input id="r-artifact-dir" type="text" maxlength="512" placeholder="例如 项目A/访谈（相对于已配置的输出目录）" autocomplete="off"></div>
+        <p id="execution-summary" class="execution-summary" role="status">正在确认本次输入和配置…</p>
+        <div class="actions">
+          <button class="primary big" id="btn-start" disabled>启动任务</button>
+          <button class="danger big" id="btn-stop" disabled>停止</button>
+          <button id="btn-retry" disabled>只重试失败项</button>
+          <button id="btn-resume" disabled>继续未处理项</button>
+        </div>
+        <p id="run-msg" class="form-msg"></p>
+        <div class="status-line">
+          <span class="dot" id="task-dot"></span>
+          <span id="status-text">正在连接 · 状态未知</span>
+        </div>
+        <p id="task-progress" class="hint" aria-live="polite"></p>
+        <div id="task-pending" class="task-notice" hidden aria-live="polite"></div>
+        <div id="request-policy" class="task-notice" hidden aria-live="polite">
+          <div id="request-policy-detail"></div>
+          <div class="actions">
+            <button id="btn-recheck" class="primary" disabled>检查是否恢复</button>
+            <button id="btn-cancel-cooldown" disabled>取消本地冷却</button>
+          </div>
+        </div>
+        <ul id="task-failures" hidden></ul>
+        <details class="task-log"><summary>执行日志</summary><div class="log-toolbar"><label class="check"><input id="log-follow" type="checkbox" checked> 跟随最新</label></div>
+        <pre class="log" id="log-box" tabindex="0" aria-label="执行日志，可在区域内滚动">— 任务日志会实时显示在这里 —</pre>
+        </details>
+      </section>
+    </div>
+  </section>
+
+  <section id="tab-douyin" class="tabpanel" role="region" aria-label="抖音转写" hidden>
+    <div class="page-heading"><div><h1>抖音转写</h1><p class="hint">普通抖音与抖音精选共用此页，输入与 B站任务分别保留。</p></div><button type="button" data-open-config="douyin">抖音配置</button></div>
+    <p id="dy-capability" class="task-notice" role="status">实验功能 · 普通抖音与精选按视频顺序处理，先预览再开始。当前支持 Windows Edge 直连。</p>
+    <section class="panel task-history" aria-labelledby="dy-history-heading">
+      <h2 id="dy-history-heading">抖音历史任务</h2>
+      <div class="history-controls"><label for="dy-record-select">历史任务号</label><select id="dy-record-select"><option value="">新任务</option></select><button id="dy-load-record" type="button">载入任务</button><button data-delete-history="dy-load-record" type="button" disabled>删除任务…</button><button id="dy-save-record" type="button">保存为新任务</button></div>
+      <p id="dy-record-summary" class="hint">普通抖音与精选共用历史，B站历史保留在 B站页。</p>
+    </section>
+    <section class="panel" aria-labelledby="dy-collection-heading">
+      <h2 id="dy-collection-heading">从博主主页或指定合集获取视频</h2>
+      <div class="field"><label for="dy-collection-url">主页 / 合集 / 主页视频弹窗链接</label><input id="dy-collection-url" type="url" maxlength="2048" placeholder="粘贴主页、合集或主页视频弹窗的完整链接" aria-describedby="dy-collection-help"></div>
+      <p id="dy-collection-help" class="hint">先获取并核对清单，再开始转写。主页视频弹窗链接按该视频所属合集采集。登录或验证请在独立 Edge 窗口处理；中断时保留已获取清单，未确认末页不会标为完整。此处获取当前账号可访问的视频，不下载原视频文件。</p>
+      <div class="actions"><button id="dy-collect" type="button" disabled>获取视频清单</button><button id="dy-collection-resume" type="button" disabled>继续核对未完整清单</button></div>
+      <div class="history-controls"><label for="dy-collection-select">已保存清单</label><select id="dy-collection-select"><option value="">选择清单</option></select><button id="dy-collection-load" type="button" disabled>载入清单</button></div>
+      <p id="dy-collection-status" class="hint" role="status" aria-live="polite">尚未获取视频清单。</p>
+      <div id="dy-collection-result" class="input-preview" hidden>
+        <p id="dy-collection-source" class="hint"></p>
+        <label for="dy-collection-page">查看清单（每页最多 100 条）</label><select id="dy-collection-page" aria-describedby="dy-collection-status"></select>
+        <ul id="dy-collection-items" tabindex="0" aria-label="所选页的视频清单"></ul>
+        <div class="history-controls">
+          <label for="dy-collection-task-select">本清单的转写任务</label>
+          <select id="dy-collection-task-select"><option value="">选择转写任务</option></select>
+          <button id="dy-collection-task-delete" type="button" disabled>删除转写任务…</button>
+        </div>
+        <p class="hint">此处删除所选转写批次，来源清单会保留。</p>
+        <div class="field" id="dy-artifact-dir-field"><label for="dy-artifact-dir">产物目录（可选）</label><input id="dy-artifact-dir" type="text" maxlength="512" placeholder="例如 项目A/访谈（相对于已配置的输出目录）" autocomplete="off"></div>
+        <div class="actions"><button id="dy-collection-start" class="primary" type="button" disabled>转写完整清单</button><button id="dy-collection-fill" type="button" disabled>用本页替换手工链接</button></div>
+        <p class="hint">转写完整清单使用下方的模型、语言和强制处理选项，以及当前保存的配置。已有未结束的转写任务需先继续或重试。</p>
+      </div>
+    </section>
+    <div class="run-grid">
+      <section class="panel" aria-labelledby="dy-input-heading">
+        <div class="section-title"><span class="step-number">1</span><h2 id="dy-input-heading">填写视频链接或分享文本</h2></div>
+        <div class="field"><label for="dy-urls">普通抖音 / 抖音精选（每行一条）</label><textarea id="dy-urls" rows="8" maxlength="32768" aria-describedby="dy-input-help dy-draft-status" placeholder="粘贴单个视频的链接或完整分享文本"></textarea></div>
+        <p id="dy-input-help" class="hint">每行一个视频，最多 100 条。博主主页和合集请使用上方采集区；此输入不接受直播或图集。</p>
+        <p id="dy-draft-status" class="hint" role="status">尚未填写。切换页面会保留本页草稿。</p>
+        <details class="task-options"><summary>本次选项<span id="review-options-douyin"></span></summary>
+        <div class="field"><label for="dy-model">模型</label><input id="dy-model" placeholder="使用已保存设置"></div>
+        <div class="field"><label for="dy-language">本次语言（可选）</label><input id="dy-language" placeholder="例如 zh；留空使用已保存配置"></div>
+        <label class="check"><input id="dy-force" type="checkbox"> 强制重新处理有效稿件</label>
+        </details>
+        <button id="dy-preview" type="button" disabled aria-describedby="dy-capability">预览输入</button>
+        <div id="dy-preview-result" class="input-preview" role="status" aria-live="polite" hidden></div>
+      </section>
+      <section class="panel" aria-labelledby="dy-monitor-heading">
+        <div class="section-title"><span class="step-number">2</span><h2 id="dy-monitor-heading">抖音任务</h2></div>
+        <p id="dy-status" role="status">正在读取抖音任务…</p>
+        <p id="dy-progress" class="hint" role="status"></p>
+        <p id="dy-queue-progress" class="task-notice" role="status" hidden></p>
+        <div class="field" id="dy-single-artifact-dir-field"><label for="dy-single-artifact-dir">产物目录（可选）</label><input id="dy-single-artifact-dir" type="text" maxlength="512" placeholder="例如 项目A/访谈（相对于已配置的输出目录）" autocomplete="off"></div>
+        <button id="dy-start" class="primary big" type="button" disabled aria-describedby="dy-capability">开始转写</button>
+        <div class="actions"><button id="dy-stop" type="button" disabled>停止抖音任务</button><button id="dy-resume" type="button" disabled>继续未处理项</button><button id="dy-retry" type="button" disabled>只重试失败项</button></div>
+        <p class="hint">本机识别开始后，停止需等待当前识别步骤安全结束；继续按视频和完整音轨恢复，不从中断秒数续算。</p>
+        <p id="dy-pending" class="task-notice" hidden></p>
+        <div id="dy-policy" class="task-notice" hidden><p id="dy-policy-detail"></p><div class="actions"><button id="dy-recheck" type="button" disabled>检查是否恢复</button><button id="dy-cancel-cooldown" type="button" disabled>取消本地冷却</button></div></div>
+        <ul id="dy-failures" class="hint-err" hidden></ul>
+        <p id="dy-message" class="form-msg" role="status" aria-live="polite"></p>
+        <button id="dy-refresh" type="button" class="mini">刷新状态</button>
+        <details class="task-log"><summary>执行日志</summary><div class="log-toolbar"><label><input id="dy-log-follow" type="checkbox" checked> 自动跟随日志</label></div>
+        <pre id="dy-log" class="log" tabindex="0" aria-label="抖音任务日志">— 抖音日志 —</pre>
+        </details>
+      </section>
+    </div>
+  </section>
+
+  <section id="tab-youtube" class="tabpanel" role="region" aria-label="YouTube 转写" hidden>
+    <div class="page-heading"><div><h1>YouTube 转写</h1><p class="hint">普通单视频转写；频道与播放列表先核验清单，再串行转写其中的普通视频。</p></div><button type="button" data-open-config="youtube">YouTube 配置</button></div>
+    <section class="panel youtube-collection" aria-labelledby="yt-collection-heading">
+      <h2 id="yt-collection-heading">频道与播放列表清单</h2>
+      <p class="hint">频道仅采集普通视频；播放列表逐条核对类型，排除项与未确认项保留可见。采集只保存清单，不启动转写。</p>
+      <div class="youtube-options">
+        <div>
+          <div class="field"><label for="yt-collection-url">频道或播放列表链接</label><input id="yt-collection-url" type="url" maxlength="2048" placeholder="https://www.youtube.com/@频道/videos"></div>
+          <button id="yt-collection-start" type="button" class="primary" disabled>新建并采集清单</button>
+        </div>
+        <div>
+          <div class="field"><label for="yt-collection-select">已保存清单</label><select id="yt-collection-select"><option value="">选择来源清单</option></select></div>
+          <div class="actions"><button id="yt-collection-load" type="button" disabled>查看清单</button><button id="yt-collection-resume" type="button" disabled>继续采集与核验</button></div>
+        </div>
+      </div>
+      <p id="yt-collection-message" class="form-msg" role="status" aria-live="polite"></p>
+      <p id="yt-collection-summary" class="hint" role="status">清单逐页保存；停止或重启后可手动继续。到达本轮上限不代表全部采集完成。</p>
+      <details id="yt-collection-detail" hidden><summary id="yt-collection-items-label">查看已保存条目</summary><ol id="yt-collection-items" class="youtube-collection-items"></ol></details>
+    </section>
+    <section class="panel youtube-queue-panel" aria-labelledby="yt-settings-heading">
+      <h2 id="yt-settings-heading">转写设置</h2>
+      <details class="task-options"><summary>本次选项<span id="review-options-youtube"></span></summary>
+          <div class="youtube-options">
+            <div class="field"><label for="yt-model">本次模型（可选）</label><input id="yt-model" placeholder="留空使用已保存配置"></div>
+            <div class="field"><label for="yt-language">本次语言（可选）</label><input id="yt-language" placeholder="例如 zh、en"></div>
+          </div>
+          <div class="checks"><label class="check"><input id="yt-force" type="checkbox"> 强制重新处理有效稿件</label><label class="check"><input id="yt-nosub" type="checkbox"> 跳过字幕，使用本地转写</label></div>
+      </details>
+      <p id="yt-queue-start-summary" class="hint" role="status">先载入已完整核验的来源清单。</p>
+      <div class="field" id="yt-queue-artifact-dir-field"><label for="yt-queue-artifact-dir">产物目录（可选）</label><input id="yt-queue-artifact-dir" type="text" maxlength="512" placeholder="例如 项目A/访谈（相对于已配置的输出目录）" autocomplete="off"></div>
+        <button id="yt-queue-start" class="primary" type="button" disabled>转写整份清单中的普通视频</button>
+      <p id="yt-queue-message" class="form-msg" role="status" aria-live="polite"></p>
+    </section>
+    <section class="panel task-history youtube-queue-panel" aria-labelledby="yt-queue-heading">
+      <h2 id="yt-queue-heading">YouTube 批量转写任务</h2>
+      <div class="history-controls"><label for="yt-queue-select">已保存队列</label><select id="yt-queue-select"><option value="">选择批量任务</option></select><button id="yt-queue-load" type="button" disabled>查看批量任务</button><button data-delete-history="yt-queue-load" type="button" disabled>删除任务…</button></div>
+      <p id="yt-queue-summary" class="hint" role="status">整份清单按顺序串行处理，每批最多 100 条。任务重启后等待手动继续。</p>
+      <div class="actions"><button id="yt-queue-resume" type="button" disabled>继续未处理与缺件修复</button><button id="yt-queue-retry" type="button" disabled>只重试失败项</button><button id="yt-queue-abandon" type="button" disabled>结束并保留记录</button></div>
+      <p class="hint">出现失败时先重试失败项，再继续后续视频；已完成且成品有效的条目不会重复处理。未结束的队列不会被新队列覆盖。空闲时可结束并保留记录，释放新队列入口；已有音频和稿件继续保留，以后可载入记录恢复。</p>
+    </section>
+    <div class="run-grid">
+      <div class="run-workspace">
+        <section class="panel" aria-labelledby="yt-input-heading">
+          <div class="section-title"><span class="step-number">1</span><h2 id="yt-input-heading">填写单个视频</h2></div>
+          <div class="field"><label for="yt-url">YouTube 视频链接</label><input id="yt-url" type="url" maxlength="2048" placeholder="https://www.youtube.com/watch?v=…" aria-describedby="yt-input-help"></div>
+          <p id="yt-input-help" class="hint">先预览视频身份，再开始。切换页面会保留本页输入。</p>
+<p class="hint">新单视频任务使用上方的转写设置；历史恢复沿用各自原设置。</p>
+          <div class="field" id="yt-artifact-dir-field"><label for="yt-artifact-dir">产物目录（可选）</label><input id="yt-artifact-dir" type="text" maxlength="512" placeholder="例如 项目A/访谈（相对于已配置的输出目录）" autocomplete="off"></div>
+        <div class="actions"><button id="yt-preview" type="button" disabled>预览视频身份</button><button id="yt-start" class="primary" type="button" disabled>开始新任务</button></div>
+          <div id="yt-preview-result" class="input-preview" role="status" aria-live="polite" hidden></div>
+          <p id="yt-message" class="form-msg" role="status" aria-live="polite"></p>
+        </section>
+        <section class="panel task-history" aria-labelledby="yt-history-heading">
+          <h2 id="yt-history-heading">YouTube 历史任务</h2>
+          <div class="history-controls"><label for="yt-record-select">已保存任务</label><select id="yt-record-select"><option value="">选择历史任务</option></select><button id="yt-load-record" type="button" disabled>载入任务</button><button data-delete-history="yt-load-record" type="button" disabled>删除任务…</button></div>
+          <p id="yt-record-summary" class="hint" role="status">任务开始后自动保存。载入历史不会替换上方的新任务输入。</p>
+          <button id="yt-resume" type="button" disabled>恢复此视频任务</button>
+          <p class="hint">恢复沿用该任务的原视频与设置，从视频重新处理；不会自动续跑。已完成任务需要重做时，在上方新建并勾选强制处理。</p>
+        </section>
+      </div>
+      <section class="panel youtube-monitor" aria-labelledby="yt-monitor-heading">
+        <div class="section-title"><span class="step-number">2</span><h2 id="yt-monitor-heading">YouTube 执行与监控</h2></div>
+        <p id="yt-status" role="status">正在读取 YouTube 任务…</p>
+        <p id="yt-progress" class="hint" role="status"></p>
+        <div class="actions"><button id="yt-stop" type="button" disabled>停止 YouTube 任务</button><button id="yt-refresh" type="button">刷新状态与历史</button></div>
+        <p class="hint">同一时间只运行一个转写或采集任务。停止需等待当前步骤安全结束，切页不影响执行。</p>
+        <p id="yt-run-message" class="form-msg" role="status" aria-live="polite"></p>
+        <ul id="yt-failures" class="hint-err" hidden></ul>
+        <details class="task-log"><summary>执行日志</summary><div class="log-toolbar"><label><input id="yt-log-follow" type="checkbox" checked> 自动跟随日志</label></div>
+        <pre id="yt-log" class="log" tabindex="0" aria-label="YouTube 任务日志">— YouTube 日志 —</pre>
+        </details>
+      </section>
+    </div>
+  </section>
+
+  <section id="tab-xiaoetong" class="tabpanel" role="region" aria-label="小鹅通转写" hidden>
+    <div class="page-heading"><div><h1>小鹅通转写</h1><p class="hint">保存专栏目录，逐课验证并转写你有完整观看权限的已结束课程回放。</p></div><button type="button" data-open-config="xiaoetong">小鹅通配置</button></div>
+    <div class="run-grid">
+      <div class="run-workspace">
+        <section class="panel" aria-labelledby="xe-input-heading">
+          <div class="section-title"><span class="step-number">1</span><h2 id="xe-input-heading">填写单个回放课时</h2></div>
+          <div class="field"><label for="xe-url">小鹅通课时链接</label><input id="xe-url" type="url" maxlength="2048" aria-describedby="xe-input-help" placeholder="https://店铺.h5.xiaoeknow.com/v4/course/alive/l_…"></div>
+          <p id="xe-input-help" class="hint">先预览课时身份，再选择已登录的浏览器。预览只识别链接，访问权限另行验证；切页保留新任务输入。</p>
+          <div class="actions"><button id="xe-preview" type="button" disabled>预览课时身份</button></div>
+          <div id="xe-preview-result" class="input-preview" role="status" aria-live="polite" hidden></div>
+          <div class="field"><label for="xe-browser">用于观看课程的浏览器</label><select id="xe-browser" aria-describedby="xe-browser-help"><option value="">请选择浏览器</option></select></div>
+          <div class="actions"><button id="xe-browsers-refresh" type="button">刷新浏览器</button><button id="xe-check" type="button" disabled>验证课程访问</button><button id="xe-login" type="button" disabled>登录并验证</button></div>
+          <p id="xe-browser-help" class="hint">选择已连接 BrowserSkill 的浏览器。登录在任务窗口内正常扫码或验证，不需要粘贴 Cookie；同一浏览器共享其登录状态。</p>
+          <p id="xe-access-state" class="task-notice" role="status" aria-live="polite">待验证 · 请选择浏览器并验证当前课时。</p>
+          <details class="task-options"><summary>本次选项<span id="review-options-xiaoetong"></span></summary>
+          <div class="youtube-options">
+            <div class="field"><label for="xe-model">本次模型</label><input id="xe-model" type="text" placeholder="留空使用共享配置"></div>
+            <div class="field"><label for="xe-language">本次语言</label><input id="xe-language" type="text" placeholder="留空使用共享配置，如 zh / auto"></div>
+          </div>
+          <label class="check"><input id="xe-force" type="checkbox"> 强制重新转写（保留原稿直到新稿通过）</label>
+          </details>
+          <p class="hint">当前使用本地 ASR，设备与精度沿用共享配置。仅支持已验证回放结构，要求非试看且未启用字幕轨。</p>
+          <div class="field" id="xe-artifact-dir-field"><label for="xe-artifact-dir">产物目录（可选）</label><input id="xe-artifact-dir" type="text" maxlength="512" placeholder="例如 项目A/访谈（相对于已配置的输出目录）" autocomplete="off"></div>
+        <div class="actions"><button id="xe-start" class="primary" type="button" disabled>开始新任务</button></div>
+          <p id="xe-message" class="form-msg" role="status" aria-live="polite"></p>
+        </section>
+        <section class="panel youtube-collection" aria-labelledby="xe-collection-heading">
+          <h2 id="xe-collection-heading">专栏课程目录</h2>
+          <div class="field"><label for="xe-collection-url">小鹅通专栏链接</label><input id="xe-collection-url" type="url" maxlength="2048" aria-describedby="xe-collection-help" placeholder="https://店铺.h5.xiaoeknow.com/p/course/column/p_…"></div>
+          <p id="xe-collection-help" class="hint">使用上方明确选择的浏览器采集目录。目录草稿、历史与单课任务分别保存；采集不会开始转写。</p>
+          <div class="actions"><button id="xe-collection-start" type="button" disabled>新建目录采集</button></div>
+          <div class="history-controls"><label for="xe-collection-select">已保存目录</label><select id="xe-collection-select"><option value="">选择专栏目录</option></select><button id="xe-collection-load" type="button" disabled>载入目录</button></div>
+          <p id="xe-collection-summary" class="hint" role="status" aria-live="polite">尚未载入目录。停止、刷新或服务重启后，可载入已保存目录手动继续。</p>
+          <div class="actions"><button id="xe-collection-resume" type="button" disabled>继续核对目录</button></div>
+          <p class="hint">继续会从首页重新核对，保留历史条目和变化记录。只有确认自然末页才标记本轮列举完整；目录条目不代表已获得完整观看权限。</p>
+          <div class="actions"><button id="xe-select-all" type="button" disabled>选中本轮全部回放候选</button><button id="xe-select-none" type="button" disabled>清空选择</button></div>
+          <details><summary id="xe-collection-items-label">查看目录条目</summary><ol id="xe-collection-items" class="youtube-collection-items"></ol></details>
+          <p id="xe-collection-message" class="form-msg" role="status" aria-live="polite"></p>
+        </section>
+        <section class="panel youtube-queue-panel" aria-labelledby="xe-queue-heading">
+          <h2 id="xe-queue-heading">选定课时批量转写</h2>
+          <p id="xe-queue-start-summary" class="hint" role="status">从上方目录明确勾选回放候选，再保存队列。</p>
+          <div class="field" id="xe-queue-artifact-dir-field"><label for="xe-queue-artifact-dir">产物目录（可选）</label><input id="xe-queue-artifact-dir" type="text" maxlength="512" placeholder="例如 项目A/访谈（相对于已配置的输出目录）" autocomplete="off"></div>
+        <div class="actions"><button id="xe-queue-start" class="primary" type="button" disabled>保存选中课时并开始</button></div>
+          <details><summary>或填写多个课时链接</summary>
+            <div class="field"><label for="xe-queue-urls">课时链接，每行一条</label><textarea id="xe-queue-urls" rows="5" aria-describedby="xe-queue-help" placeholder="https://店铺.h5.xiaoeknow.com/v4/course/alive/l_…"></textarea></div>
+            <button id="xe-queue-manual" type="button" disabled>保存链接队列并开始</button>
+          </details>
+          <p id="xe-queue-help" class="hint">新队列采用上方明确选择的浏览器、模型、语言和强制选项，保存后目标顺序与设置固定。手动链接按输入顺序去重；最多 5000 条，每批最多 100 条自动串行衔接。逐课验证权限，失败即停，未选和不支持项不计作成功。</p>
+          <div class="history-controls"><label for="xe-queue-select">已保存队列</label><select id="xe-queue-select"><option value="">选择批量队列</option></select><button id="xe-queue-load" type="button" disabled>载入队列</button><button data-delete-history="xe-queue-load" type="button" disabled>删除任务…</button></div>
+          <p id="xe-queue-summary" class="hint" role="status" aria-live="polite"></p>
+          <div class="actions"><button id="xe-queue-resume" type="button" disabled>继续未处理课时</button><button id="xe-queue-retry" type="button" disabled>仅重试失败课时</button><button id="xe-queue-abandon" type="button" disabled>结束并保留记录</button></div>
+          <p class="hint">停止与服务重启后须手动继续；恢复只可更换明确选择的浏览器。重试成功后再手动继续剩余课时。载入队列不会替换单课或多链接草稿。</p>
+          <details><summary>查看冻结目标与排除项</summary><ol id="xe-queue-items" class="youtube-collection-items"></ol></details>
+          <p id="xe-queue-message" class="form-msg" role="status" aria-live="polite"></p>
+        </section>
+        <section class="panel task-history" aria-labelledby="xe-history-heading">
+          <h2 id="xe-history-heading">小鹅通历史任务</h2>
+          <div class="history-controls"><label for="xe-record-select">已保存任务</label><select id="xe-record-select"><option value="">选择历史任务</option></select><button id="xe-load-record" type="button" disabled>载入任务</button><button data-delete-history="xe-load-record" type="button" disabled>删除任务…</button></div>
+          <p id="xe-record-summary" class="hint" role="status">开始前先保存任务。载入历史不会替换上方的新任务草稿。</p>
+          <div class="actions"><button id="xe-resume" type="button" disabled>继续此任务</button><button id="xe-retry" type="button" disabled>重试此任务</button></div>
+          <p class="hint">继续或重试保留原课时、模型、语言及任务号，使用上方明确选择的浏览器。刷新或服务重启后可载入历史手动恢复；有效成品会跳过，完整音频可复用。</p>
+        </section>
+      </div>
+      <section class="panel xiaoetong-monitor" aria-labelledby="xe-monitor-heading">
+        <div class="section-title"><span class="step-number">2</span><h2 id="xe-monitor-heading">小鹅通执行与监控</h2></div>
+        <p id="xe-status" role="status">正在读取小鹅通任务…</p><p id="xe-progress" class="hint" role="status"></p>
+        <div class="actions"><button id="xe-stop" type="button" disabled>停止小鹅通任务</button><button id="xe-refresh" type="button">刷新状态与历史</button></div>
+        <p class="hint">目录采集、访问验证与转写共用全局任务锁。切页不停止任务；停止后保留已保存目录或完整音频。</p>
+        <p id="xe-run-message" class="form-msg" role="status" aria-live="polite"></p><ul id="xe-failures" class="hint-err" hidden></ul>
+        <details class="task-log"><summary>执行日志</summary><div class="log-toolbar"><label><input id="xe-log-follow" type="checkbox" checked> 自动跟随日志</label></div>
+        <pre id="xe-log" class="log" tabindex="0" aria-label="小鹅通任务日志">— 小鹅通日志 —</pre>
+        </details>
+      </section>
+    </div>
+  </section>
+
+  <!-- ==================== 配置 ==================== -->
+  <section id="tab-config" class="tabpanel" role="tabpanel" aria-labelledby="tab-button-config" hidden>
+    <button id="config-back" class="mini collection-back" type="button" hidden>返回设置</button>
+    <div class="page-heading review-heading"><h1 id="config-heading" tabindex="-1">转写平台</h1><div class="review-settings-actions"><span id="config-save-state" class="muted" role="status"></span><button id="config-results-toggle" type="button" class="mini" aria-expanded="false" aria-controls="config-results" hidden>测试结果</button><button id="review-guide" type="button" class="mini">使用帮助</button></div></div>
+    <div class="settings-layout">
+    <form id="config-form" novalidate>
+      <div class="config-workspace">
+        <nav id="config-nav" class="config-nav" aria-label="配置分区">
+          <div class="config-batch-actions">
+            <button id="config-test-selected" type="button" class="primary" disabled>测试所选</button>
+            <button id="config-clear-selection" type="button" class="mini" hidden>清空选择</button>
+          </div>
+          <div id="config-list-platforms" class="config-nav-group" role="group" aria-label="转写平台">
+            <div class="config-nav-row"><input id="config-pick-bilibili" type="checkbox" data-config-pick="bilibili" aria-label="选择测试 B站"><button type="button" id="config-nav-bilibili" class="config-nav-item" data-config-target="bilibili" aria-controls="config-section-bilibili" aria-describedby="config-status-bilibili"><span>B站</span><span id="config-status-bilibili" class="config-status" title="未验证"><span class="sr-only">未验证</span></span></button></div>
+            <div class="config-nav-row"><input id="config-pick-douyin" type="checkbox" data-config-pick="douyin" aria-label="选择测试抖音"><button type="button" id="config-nav-douyin" class="config-nav-item" data-config-target="douyin" aria-controls="config-section-douyin" aria-describedby="config-status-douyin"><span>抖音</span><span id="config-status-douyin" class="config-status" title="未验证"><span class="sr-only">未验证</span></span></button></div>
+            <div class="config-nav-row"><input id="config-pick-youtube" type="checkbox" data-config-pick="youtube" aria-label="选择测试 YouTube"><button type="button" id="config-nav-youtube" class="config-nav-item" data-config-target="youtube" aria-controls="config-section-youtube" aria-describedby="config-status-youtube"><span>YouTube</span><span id="config-status-youtube" class="config-status" title="未验证"><span class="sr-only">未验证</span></span></button></div>
+            <div class="config-nav-row"><input id="config-pick-xiaoetong" type="checkbox" data-config-pick="xiaoetong" aria-label="选择测试小鹅通"><button type="button" id="config-nav-xiaoetong" class="config-nav-item" data-config-target="xiaoetong" aria-controls="config-section-xiaoetong" aria-describedby="config-status-xiaoetong"><span>小鹅通</span><span id="config-status-xiaoetong" class="config-status" title="未验证"><span class="sr-only">未验证</span></span></button></div>
+          </div>
+          <div id="config-list-shared" class="config-nav-group" role="group" aria-label="公用配置" hidden>
+            <div class="config-nav-row"><input id="config-pick-model" type="checkbox" data-config-pick="model" aria-label="选择测试全部模型"><button type="button" id="config-nav-model" class="config-nav-item" data-config-target="model" aria-controls="config-section-model" aria-describedby="config-status-model"><span>模型配置</span><span id="config-status-model" class="config-status" title="未验证"><span class="sr-only">未验证</span></span></button></div>
+            <div class="config-nav-row"><button type="button" id="config-nav-source" class="config-nav-item" data-config-target="source" aria-controls="config-section-source" aria-describedby="config-status-source"><span>取源与请求</span><span id="config-status-source" class="config-status" title="未验证"><span class="sr-only">未验证</span></span></button></div>
+            <div class="config-nav-row"><button type="button" id="config-nav-output" class="config-nav-item" data-config-target="output" aria-controls="config-section-output" aria-describedby="config-status-output"><span>存储与输出</span><span id="config-status-output" class="config-status" title="未验证"><span class="sr-only">未验证</span></span></button></div>
+          </div>
+        </nav>
+        <div class="config-editor" hidden>
+          <div id="config-model-roles" role="group" aria-label="模型用途" hidden>
+            <button type="button" id="config-role-model" data-config-target="model" aria-controls="config-section-model" class="config-nav-item"><span>转写模型</span><span class="config-status" id="config-status-role-model"></span></button>
+            <button type="button" id="config-nav-quality" data-config-target="quality" aria-controls="config-section-quality" class="config-nav-item"><span>文稿总结模型</span><span class="config-status" id="config-status-quality"></span></button>
+            <button type="button" id="config-nav-distill" data-config-target="distill" aria-controls="config-section-distill" class="config-nav-item"><span>蒸馏模型</span><span class="config-status" id="config-status-distill"></span></button>
+          </div>
+          <section class="config-section" id="config-section-bilibili" data-config-section="bilibili" aria-label="B站配置" tabindex="-1" hidden>
+        <h3 class="credential-heading">登录凭据</h3>
+        <details class="config-help"><summary>如何填写登录凭据</summary><p class="hint" id="bili-cookie-help">在 Edge 或 Chrome 登录 B站。打开开发者工具（F12）→ 应用 → Cookie → bilibili.com，复制同名 Cookie 的值。独立采集窗口的登录状态另行验证。</p></details>
+        <div class="field">
+          <label for="f-sessdata">SESSDATA</label>
+          <div class="row">
+            <input id="f-sessdata" name="sessdata" data-secret type="password" autocomplete="off" aria-describedby="bili-cookie-help sess-state" placeholder="留空 = 不修改已保存的值">
+            <button type="button" class="mini" id="sess-toggle">显示</button>
+          </div>
+          <p id="sess-state"></p>
+          <label class="check"><input type="checkbox" data-clear="sessdata"> 清除此项</label>
+        </div>
+        <div class="field">
+          <label for="f-bjct">bili_jct（可选）</label>
+          <input id="f-bjct" name="bili_jct" data-secret type="password" autocomplete="off" aria-describedby="bili-cookie-help" placeholder="留空 = 保留已保存的值">
+          <label class="check"><input type="checkbox" data-clear="bili_jct"> 清除此项</label>
+        </div>
+        <div class="field"><label for="f-buvid">buvid3（可选）</label><input id="f-buvid" name="buvid3" data-secret type="password" autocomplete="off" aria-describedby="bili-cookie-help"><label class="check"><input type="checkbox" data-clear="buvid3"> 清除此项</label></div>
+        <div class="field check">
+          <label><input type="checkbox" id="f-clear-credentials"> 保存时清除全部已保存的 B站凭证</label>
+        </div>
+        <div class="field">
+          <label for="f-test-bvid">测试视频 BV 号（可选）</label>
+          <input id="f-test-bvid" maxlength="12" autocomplete="off" aria-describedby="bili-test-bvid-help">
+          <p class="hint" id="bili-test-bvid-help">填入要验证的视频 BV 号。留空时跳过视频信息检查。此项不保存。</p>
+        </div>
+        <h3 class="credential-heading">来源与连接</h3>
+        <div class="field">
+          <label for="f-mid">UP主 UID</label>
+          <input id="f-mid" name="mid" placeholder="填写 UP 主主页的数字 UID" data-rule="uint" data-msg="UID 必须是纯数字，且不超过 9007199254740991">
+          <p class="hint">打开 UP 主主页，复制 <code>space.bilibili.com/</code> 后的数字。按 BV 号转写可留空。</p>
+        </div>
+        <div class="field">
+          <label for="f-bproxy">B站代理（可选）</label>
+          <input id="f-bproxy" name="bilibili_proxy" data-secret type="password" autocomplete="off" aria-describedby="bili-proxy-help">
+          <p class="hint" id="bili-proxy-help">从本机代理软件查看 HTTP 或混合端口，填完整地址（如 <code>http://127.0.0.1:7897</code>）。用于 B站接口请求及配置测试。独立浏览器获取 BV 需直连，请先清除代理并保存。</p>
+          <label class="check"><input type="checkbox" data-clear="bilibili_proxy"> 清除此项</label>
+        </div>
+        <div class="field">
+          <label for="f-dsleep">音频下载内部请求最小间隔（秒）</label>
+          <input id="f-dsleep" name="download_sleep" value="1.0" data-rule="range" data-min="0" data-max="30" data-msg="范围 0 ~ 30 秒">
+          <p class="hint">仅用于 B站下载。实际间隔取本值与「取源与请求」中的最小请求间隔两者较大值。</p>
+        </div>
+
+          </section>
+          <section class="config-section" id="config-section-douyin" data-config-section="douyin" aria-labelledby="config-nav-douyin" tabindex="-1" hidden>
+        <p class="hint">转写和采集在独立 Edge 窗口中登录与验证。</p>
+        <div class="field">
+          <label for="f-dcookie">抖音 Cookie（可选）</label>
+          <input id="f-dcookie" name="douyin_cookie" data-secret type="password" autocomplete="off" aria-describedby="douyin-cookie-help">
+          <details class="config-help"><summary>如何填写 Cookie</summary><p class="hint" id="douyin-cookie-help">在 Edge 登录抖音，打开开发者工具的网络面板并刷新页面，复制抖音请求标头中的 <code>Cookie</code> 值。</p></details>
+          <label class="check"><input type="checkbox" data-clear="douyin_cookie"> 清除此项</label>
+        </div>
+        <div class="field">
+          <label for="f-dproxy">抖音代理（仅短链解析）</label>
+          <input id="f-dproxy" name="douyin_proxy" data-secret type="password" autocomplete="off" aria-describedby="douyin-proxy-help">
+          <p class="hint" id="douyin-proxy-help">如短链解析需要代理，可填本机代理软件的完整 HTTP 地址。视频取源及清单采集需要直连，运行前请清除代理并保存。</p>
+          <label class="check"><input type="checkbox" data-clear="douyin_proxy"> 清除此项</label>
+        </div>
+          </section>
+          <section class="config-section" id="config-section-youtube" data-config-section="youtube" aria-labelledby="config-nav-youtube" tabindex="-1" hidden>
+        <div class="field">
+          <label for="f-yproxy">YouTube 代理（可选）</label>
+          <input id="f-yproxy" name="youtube_proxy" data-secret type="password" autocomplete="off" aria-describedby="youtube-proxy-help">
+          <p class="hint" id="youtube-proxy-help">从本机代理软件查看 HTTP 或混合端口，填完整地址（如 <code>http://127.0.0.1:7897</code>）。工作台使用这里保存的代理地址。</p>
+          <label class="check"><input type="checkbox" data-clear="youtube_proxy"> 清除此项</label>
+        </div>
+        <div class="field">
+          <p id="youtube-cookie-state" class="hint">正在读取旧 YouTube Cookie 状态…</p>
+          <label class="check"><input type="checkbox" data-clear="youtube_cookie" aria-describedby="youtube-cookie-state"> 清除旧 YouTube Cookie</label>
+        </div>
+          </section>
+          <section class="config-section" id="config-section-xiaoetong" data-config-section="xiaoetong" aria-labelledby="config-nav-xiaoetong" tabindex="-1" hidden>
+        <p class="hint">连接 BrowserSkill 后，在任务页为本次课时选择浏览器并核对观看权限。</p>
+        <details class="config-help"><summary>连接浏览器的步骤</summary><ol class="config-steps">
+          <li>确认已安装 BrowserSkill CLI 和 Edge 扩展。在终端运行 <code>bsk status</code> 检查服务，若未运行，用 <code>bsk daemon start --foreground</code> 启动并保持终端开启。在用于看课的 Edge 中开启扩展的本地连接，默认地址为 <code>ws://127.0.0.1:52800</code>。</li>
+          <li>打开「小鹅通转写」，点击「刷新浏览器」，在「用于观看课程的浏览器」中选择刚连接的实例。</li>
+          <li>填回放课时并点击「预览课时身份」，再点「验证课程访问」。需要登录时使用「登录并验证」，在任务窗口扫码或完成验证。不需复制 Cookie。</li>
+        </ol></details>
+        <div class="actions"><button type="button" id="config-xiaoetong-open">打开小鹅通转写</button></div>
+          </section>
+          <section class="config-section" id="config-section-model" data-config-section="model" aria-labelledby="config-role-model" tabindex="-1" hidden>
+        <div class="field">
+          <label for="f-model">模型</label>
+          <select id="f-model" name="asr_model_select">
+            <option value="tiny">tiny — 75MB，中文不可用，仅测链路</option>
+            <option value="base">base — 中文差，不推荐</option>
+            <option value="small">small — 483MB，赶时间用</option>
+            <option value="medium" selected>medium — 1.5GB，纯CPU推荐</option>
+            <option value="large-v3">large-v3 — 3.1GB，效果最好，建议配显卡</option>
+            <option value="__local__">本地目录…（手填路径）</option>
+          </select>
+          <input id="f-model-local" placeholder="本地模型目录绝对路径" hidden data-rule="nonempty-if-visible" data-msg="本地目录路径不能为空">
+          <p class="hint" id="model-state"></p>
+          <button type="button" id="config-prepare-asr" aria-describedby="config-prepare-asr-status" disabled>下载并验证</button>
+          <p class="hint" id="config-prepare-asr-status" role="status">使用当前表单设置，首次下载可能需要几分钟。</p>
+        </div>
+        <div class="field">
+          <label for="f-device">设备</label>
+          <select id="f-device" name="device">
+            <option value="cpu">cpu</option>
+            <option value="cuda">cuda</option>
+          </select>
+          <p class="hint" id="gpu-hint"></p>
+        </div>
+        <div class="field">
+          <label for="f-ctype">量化精度</label>
+          <select id="f-ctype" name="compute_type">
+            <option value="int8">int8 — CPU 推荐</option>
+            <option value="int8_float16">int8_float16</option>
+            <option value="float16">float16 — CUDA 推荐</option>
+            <option value="float32">float32</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-lang">语言</label>
+          <input id="f-lang" name="language" value="zh" data-rule="lang" data-msg="语言代码格式不对，中文用 zh">
+          <p class="hint">auto 自动检测 · zh 中文 · en 英文；也可填其他受支持的语言代码。保持原语言，不自动翻译。</p>
+        </div>
+        <div class="field">
+          <label for="f-prompt">引导词</label>
+          <input id="f-prompt" name="initial_prompt" value="以下是普通话的句子。">
+          <p class="hint">仅中文转写使用此提示；自动检测或其他语言不继承中文引导词。</p>
+        </div>
+        <div class="field">
+          <label for="f-msource">模型下载源</label>
+          <select id="f-msource" name="model_source">
+            <option value="auto">auto — 先 ModelScope 再 HF</option>
+            <option value="modelscope">modelscope — 国内直连（推荐）</option>
+            <option value="hf">hf — HuggingFace</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-mdir">模型缓存目录</label>
+          <input id="f-mdir" name="model_dir" value="models" data-rule="dirname" data-msg="目录名含非法字符">
+        </div>
+
+          </section>
+          <section class="config-section" id="config-section-source" data-config-section="source" aria-labelledby="config-nav-source" tabindex="-1" hidden>
+        <div class="field check">
+          <label><input type="checkbox" name="prefer_subtitle" id="f-sub" aria-describedby="subtitle-platforms" checked> 字幕优先</label>
+          <p class="hint" id="subtitle-platforms">适用于 B站和 YouTube。可用的所选语言字幕会直接生成稿件，没有合适字幕时才使用本地转写。</p>
+        </div>
+        <div class="field">
+          <label for="f-rsleep">单次请求最小间隔（秒）</label>
+          <input id="f-rsleep" name="request_sleep" value="0.6" data-rule="range" data-min="0.2" data-max="10" data-msg="范围 0.2 ~ 10 秒" aria-describedby="request-platforms">
+          <p class="hint" id="request-platforms">适用于 B站、抖音和 YouTube 的受控请求。</p>
+        </div>
+          </section>
+          <section class="config-section" id="config-section-quality" data-config-section="quality" aria-labelledby="config-nav-quality" tabindex="-1" hidden>
+        <div class="field">
+          <label class="check"><input id="f-quality-enabled" name="quality_enabled" type="checkbox"> 转写后自动生成简介并校验标题</label>
+          <p class="hint">开启后，转写正文会发送到此接口。手动整理也使用此模型。</p>
+        </div>
+        <div class="field">
+          <label for="f-quality-base">API 基础地址（兼容 OpenAI）</label>
+          <input id="f-quality-base" name="quality_api_base" type="url" maxlength="2048" placeholder="https://服务商域名/v1">
+        </div>
+        <div class="field">
+          <label for="f-quality-model">模型名称</label>
+          <input id="f-quality-model" name="quality_model" maxlength="200" list="quality-model-options">
+          <datalist id="quality-model-options"></datalist>
+          <button id="btn-models" type="button" class="mini">读取模型</button>
+          <p id="quality-model-limits" class="hint" role="status"></p>
+        </div>
+        <div class="field">
+          <label for="f-quality-context">上下文窗口（tokens）</label>
+          <input id="f-quality-context" name="quality_context_tokens" type="number" min="0" max="9007199254740991" step="1" data-rule="context-tokens" placeholder="自动">
+        </div>
+        <div class="field">
+          <label for="f-quality-output">最大输出（tokens）</label>
+          <input id="f-quality-output" name="quality_max_output_tokens" type="number" min="0" max="9007199254740991" step="1" data-rule="uint-or-empty" placeholder="自动">
+        </div>
+        <div class="field">
+          <label for="f-quality-key">API Key</label>
+          <input id="f-quality-key" name="quality_api_key" type="password" autocomplete="new-password" data-secret>
+          <label class="check"><input type="checkbox" data-clear="quality_api_key"> 清除此 Key</label>
+        </div>
+
+          </section>
+          <section class="config-section" id="config-section-distill" data-config-section="distill" aria-labelledby="config-nav-distill" tabindex="-1" hidden>
+        <div class="field">
+          <label for="f-distill-base">API 基础地址（兼容 OpenAI）</label>
+          <input id="f-distill-base" name="distill_api_base" type="url" maxlength="2048" placeholder="https://服务商域名/v1">
+        </div>
+        <div class="field">
+          <label for="f-distill-model">模型名称</label>
+          <input id="f-distill-model" name="distill_model" maxlength="200" list="distill-model-options">
+          <datalist id="distill-model-options"></datalist>
+          <button id="btn-distill-models" type="button" class="mini">读取模型</button>
+          <p id="distill-model-limits" class="hint" role="status"></p>
+        </div>
+        <div class="field">
+          <label for="f-distill-context">上下文窗口（tokens）</label>
+          <input id="f-distill-context" name="distill_context_tokens" type="number" min="0" max="9007199254740991" step="1" data-rule="context-tokens" placeholder="自动">
+        </div>
+        <div class="field">
+          <label for="f-distill-output">最大输出（tokens）</label>
+          <input id="f-distill-output" name="distill_max_output_tokens" type="number" min="0" max="9007199254740991" step="1" data-rule="uint-or-empty" placeholder="自动">
+        </div>
+        <div class="field">
+          <label for="f-distill-key">API Key</label>
+          <input id="f-distill-key" name="distill_api_key" type="password" autocomplete="new-password" data-secret>
+          <label class="check"><input type="checkbox" data-clear="distill_api_key"> 清除此 Key</label>
+        </div>
+          </section>
+          <section class="config-section" id="config-section-output" data-config-section="output" aria-labelledby="config-nav-output" tabindex="-1" hidden>
+        <p class="hint">更改目录不会搬移原稿件。</p>
+        <div class="field">
+          <label for="f-ddir">数据目录</label>
+          <input id="f-ddir" name="data_dir" value="data" data-rule="dirname" data-msg="目录名含非法字符">
+        </div>
+        <div class="field">
+          <label for="f-odir">成品目录</label>
+          <input id="f-odir" name="out_dir" value="out" data-rule="dirname" data-msg="目录名含非法字符">
+        </div>
+
+          </section>
+          <section class="config-verification" aria-label="配置状态">
+            <p id="config-detail-status" class="hint" role="status"></p>
+            <button type="button" id="btn-test" disabled hidden>测试当前配置</button>
+            <p id="config-test-message" class="form-msg" role="status" aria-live="polite"></p>
+          </section>
+        </div>
+      </div>
+      <footer id="config-footer" class="config-footer" hidden>
+        <div class="actions"><button type="submit" class="primary" id="btn-save">保存全部配置</button></div>
+        <p class="form-msg" id="form-msg" role="status" aria-live="polite"></p>
+      </footer>
+    </form>
+    <aside id="config-results" aria-labelledby="config-results-title" hidden>
+      <div class="config-results-head"><div><h2 id="config-results-title">测试结果</h2><p class="muted" id="config-results-progress" role="status"></p></div><button id="config-results-close" class="mini" type="button" aria-label="关闭测试结果">关闭</button></div>
+      <ul id="config-results-list" aria-label="本轮测试条目"></ul>
+    </aside>
+    </div>
+    <p id="meta-line" class="meta-line" hidden></p>
+  </section>
+
+  <!-- ==================== 稿件库 ==================== -->
+  <section id="tab-library" class="tabpanel" role="tabpanel" aria-labelledby="tab-button-library" hidden>
+    <section id="library-research" hidden aria-labelledby="research-title">
+      <button id="research-back" type="button" class="mini collection-back" hidden>← 人物和领域</button>
+      <div class="page-heading review-heading"><h1 id="research-title">人物和领域</h1>
+        <div id="research-toolbar" class="collection-filters">
+          <button id="research-add" type="button" class="primary">新增</button>
+          <button id="research-manage" type="button" aria-pressed="false">编辑</button>
+        </div>
+      </div>
+      <div id="research-bulk" class="collection-filters" hidden>
+        <span id="research-count" role="status"></span>
+        <button id="research-rename" type="button" disabled>编辑所选</button>
+        <button id="research-delete" type="button" disabled>删除所选</button>
+      </div>
+      <p id="research-message" class="form-msg" role="status"></p>
+      <button id="research-refresh" class="mini" type="button" hidden>重新载入</button>
+      <div id="research-cards" class="collection-grid"></div>
+      <div id="research-detail" hidden>
+        <div class="toolbar">
+          <label id="research-person-field">人物 <select id="research-person"></select></label>
+          <label id="research-domain-field">领域 <select id="research-domain"></select></label>
+        </div>
+        <p id="research-selected-domain-scope" class="hint"></p>
+        <div class="actions">
+          <button id="research-methodology" type="button">蒸馏方法论</button>
+          <button id="research-knowledge" type="button">蒸馏知识体系</button>
+        </div>
+        <details id="research-account-detail">
+          <summary>关联账号</summary>
+          <form id="research-account-form" class="field" hidden>
+            <label>将已核实的账号加入所选人物 <select id="research-account"></select></label>
+            <button type="submit">关联账号</button>
+          </form>
+          <ul id="research-accounts"></ul>
+        </details>
+        <details>
+          <summary>管理稿件归属与出处</summary>
+          <div class="field">
+            <label>搜索库中稿件 <input id="research-search" type="search"></label>
+            <label>稿件 <select id="research-article"></select></label>
+          </div>
+          <div id="research-editor"></div>
+        </details>
+      </div>
+    </section>
+    <dialog id="research-dialog" aria-labelledby="research-form-title">
+      <form id="research-entity-form">
+        <h2 id="research-form-title"></h2>
+        <label class="field">类型 <select id="research-entity"><option value="people">人物</option><option value="domains">领域</option></select></label>
+        <label class="field">名称 <input id="research-name" required maxlength="200"></label>
+        <label class="field" id="research-domain-scope-field" hidden>领域范围 <input id="research-domain-scope" maxlength="2000"></label>
+        <p id="research-form-error" class="form-msg err" role="alert"></p>
+        <div class="actions"><button id="research-cancel" type="button">取消</button><button id="research-save" class="primary" type="submit">保存</button></div>
+      </form>
+    </dialog>
+    <div id="library-all">
+      <button id="lib-back" type="button" class="mini collection-back" hidden>← 全部稿件</button>
+      <div class="page-heading review-heading"><h1 id="lib-heading">全部稿件</h1></div>
+      <div id="review-library-scope" class="review-library-scope" hidden><span id="review-library-title"></span><button id="review-clear-library" type="button" class="mini">显示全部稿件</button></div>
+      <div class="toolbar panel">
+        <div id="lib-platform-field" class="collection-field">
+        <select id="lib-platform" aria-label="平台"><option value="all">全部平台</option><option value="bilibili">B站</option><option value="youtube">YouTube</option><option value="douyin">抖音</option><option value="xiaoetong">小鹅通</option><option value="grok">Grok Bot 导入</option><option value="unknown">未知来源</option></select>
+        </div>
+        <div id="lib-sort-field" class="collection-field" hidden>
+        <select id="lib-sort" aria-label="稿件排序">
+          <option value="time">按时间</option>
+          <option value="up">按作者</option>
+          <option value="title">按标题</option>
+        </select>
+        <button class="mini" id="lib-order" title="切换升序/降序">降序 ↓</button>
+        </div>
+        <input id="lib-search" aria-label="搜索稿件标题、来源标识或作者" placeholder="搜索标题 / 来源标识 / 作者…">
+        <button class="mini" id="lib-refresh">刷新</button>
+        <span class="muted" id="lib-total"></span>
+      </div>
+      <details id="library-import" class="panel import-panel">
+        <summary id="import-title">导入 Grok Bot 稿件附件</summary>
+        <div class="field">
+          <label for="import-files">选择文字稿附件（可多选）</label>
+          <input id="import-files" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" multiple aria-describedby="import-hint">
+          <p id="import-hint" class="hint">支持 UTF-8 的 TXT / Markdown；每次最多 100 个，单个最多 2 MiB，合计最多 10 MiB。标题取文件名，时间为导入时间；保留正文，相同内容重复导入会跳过。</p>
+        </div>
+        <button id="btn-import" class="primary" type="button" disabled>导入所选附件</button>
+        <p id="import-msg" class="form-msg" role="status" aria-live="polite"></p>
+        <ul id="import-errors" class="hint-err" hidden></ul>
+      </details>
+    </div>
+    <details id="library-analysis" class="panel analysis-panel" hidden>
+      <summary>整理与蒸馏</summary>
+      <div class="analysis-heading"><button id="analysis-results" type="button" class="mini">查看蒸馏成果 →</button></div>
+      <div id="analysis-modes" class="actions analysis-modes" aria-label="选择分析方式">
+        <button id="analysis-cleanup" aria-controls="analysis-form" aria-expanded="false" type="button">批量整理文稿</button>
+        <button id="analysis-methodology" aria-controls="analysis-form" aria-expanded="false" type="button">蒸馏方法论</button>
+        <button id="analysis-knowledge" aria-controls="analysis-form" aria-expanded="false" type="button">蒸馏知识体系</button>
+      </div>
+      <div id="analysis-selection" class="analysis-selection">
+        <span id="analysis-count" class="hint" role="status">已选 0 篇</span>
+        <button id="analysis-select-visible" class="mini" type="button" disabled>选中当前筛选</button>
+        <button id="analysis-clear" class="mini" type="button" disabled>清空选择</button>
+      </div>
+      <p id="analysis-version-hint" class="hint hint-err" role="status" hidden>当前后台尚不支持文稿整理。重启工作台并刷新页面后，即可整理文稿或使用整理稿蒸馏。</p>
+      <p id="analysis-model-hint" class="hint" role="status"></p>
+      <form id="analysis-form" hidden>
+        <p id="analysis-instructions" class="hint"></p>
+        <div id="analysis-cleanup-fields" class="field" hidden>
+          <div id="analysis-cleanup-focus-field" class="field" hidden>
+            <label for="analysis-cleanup-focus">关注重点（可选）</label>
+            <textarea id="analysis-cleanup-focus" rows="2" maxlength="2000" aria-describedby="analysis-cleanup-focus-hint" placeholder="例如：风险判断与复盘"></textarea>
+            <p id="analysis-cleanup-focus-hint" class="hint">留空按文稿内容自动归类。填写后优先梳理相关内容，同时保留其他有依据的主题。</p>
+          </div>
+          <label for="analysis-prompt">整理要求（可选）</label>
+          <textarea id="analysis-prompt" rows="3" maxlength="4000" placeholder="留空使用默认规则。也可以指定：保留讲者口吻，合并机械重复，保留有意强调。"></textarea>
+          <button id="analysis-enhance" type="button" class="mini">增强提示词</button>
+          <button id="analysis-restore" type="button" class="mini" hidden>还原上版提示词</button>
+        </div>
+        <div id="analysis-scope-field" class="field" hidden>
+          <label for="analysis-scope">来源范围</label>
+          <select id="analysis-scope"><option value="author">同一博主的全部已转写文稿</option><option value="selected">已勾选的文稿</option><option id="analysis-research-option" value="research" hidden>所选人物或领域</option></select>
+        </div>
+        <div id="analysis-author-field" class="field" hidden>
+          <label for="analysis-author">博主</label><select id="analysis-author"></select>
+        </div>
+        <div id="analysis-method-focus-field" class="field" hidden>
+          <label for="analysis-method-focus">关注重点（可选）</label>
+          <textarea id="analysis-method-focus" rows="2" maxlength="2000" aria-describedby="analysis-method-focus-hint" placeholder="例如：风险判断与复盘"></textarea>
+          <p id="analysis-method-focus-hint" class="hint">留空按文稿内容自动归类。填写后优先梳理相关方法，同时保留其他主题。</p>
+        </div>
+        <div id="analysis-method-topic-field" class="field" hidden>
+          <label for="analysis-method-topic">限定分析领域（可选）</label>
+          <input id="analysis-method-topic" maxlength="300" aria-describedby="analysis-method-topic-hint" placeholder="例如：产品需求分析">
+          <p id="analysis-method-topic-hint" class="hint">填写后，方法论限于该领域。</p>
+        </div>
+        <div id="analysis-topic-field" class="field" hidden>
+          <label id="analysis-topic-label" for="analysis-topic">主题</label>
+          <input id="analysis-topic" maxlength="300" placeholder="例如：产品需求分析">
+        </div>
+        <div id="analysis-small-field" class="check" hidden><label><input id="analysis-small" type="checkbox"> 分轮抽卡，每轮最多 5 张（适合小模型）</label></div>
+        <div class="field" id="analysis-artifact-dir-field"><label for="analysis-artifact-dir">产物目录（可选）</label><input id="analysis-artifact-dir" type="text" maxlength="512" placeholder="例如 项目A/访谈（相对于已配置的输出目录）" autocomplete="off"><p class="hint">留空时仅在工作台保存蒸馏结果。</p></div>
+        <div class="actions"><button id="analysis-run" class="primary" type="submit" disabled>开始分析</button></div>
+      </form>
+      <p id="analysis-feedback" class="form-msg" role="status"></p>
+      <p id="analysis-job" class="form-msg" role="status"></p>
+      <button id="analysis-stop" class="mini" type="button" hidden>暂停并保存进度</button>
+      <div id="analysis-resume-block" hidden>
+        <label for="analysis-resume-job">可继续的文稿整理任务</label>
+        <select id="analysis-resume-job"></select>
+        <button id="analysis-resume" class="mini" type="button">继续所选任务</button>
+        <p class="hint">按原来源清单续跑。已保存且仍然有效的步骤会直接复用。</p>
+      </div>
+      <ul id="analysis-errors" class="hint-err" hidden></ul>
+    </details>
+    <ul id="research-materials" hidden></ul>
+    <div id="library-manuscripts">
+      <p id="library-msg" class="hint" role="status"></p>
+      <div id="up-groups" class="collection-grid" aria-label="博主与来源"></div>
+      <div class="cards" id="cards"></div>
+    </div>
+  </section>
+
+  <section id="tab-distill-tasks" class="tabpanel" role="tabpanel" aria-labelledby="tab-button-distill-tasks" hidden>
+    <div class="page-heading review-heading">
+      <h1>蒸馏任务</h1>
+      <div class="collection-filters">
+        <button id="distill-jobs-library" type="button" class="mini">从稿件库选择文稿</button>
+        <button id="distill-jobs-refresh" type="button" class="mini">刷新</button>
+      </div>
+    </div>
+    <div class="collection-filters distill-job-filters" role="group" aria-label="蒸馏类型">
+      <button id="distill-jobs-methodology" type="button" aria-pressed="true">方法论蒸馏<span id="distill-running-methodology" class="badge" hidden>运行中</span></button>
+      <button id="distill-jobs-knowledge" type="button" aria-pressed="false">知识体系蒸馏<span id="distill-running-knowledge" class="badge" hidden>运行中</span></button>
+    </div>
+    <p id="distill-job-message" class="form-msg" role="status"></p>
+    <p id="distill-jobs-message" class="form-msg" role="status"></p>
+    <div class="review-list">
+      <table id="distill-jobs-table" hidden>
+        <thead><tr><th scope="col">主题</th><th scope="col">更新时间</th><th scope="col">状态</th><th scope="col">进度</th><th scope="col">操作</th></tr></thead>
+        <tbody id="distill-jobs-rows"></tbody>
+      </table>
+      <p id="distill-jobs-empty" class="review-empty" hidden></p>
+    </div>
+    <button id="distill-jobs-more" type="button" class="mini" hidden>加载更多</button>
+  </section>
+
+  <section id="tab-distillation" class="tabpanel" role="tabpanel" aria-labelledby="tab-button-distillation" hidden>
+    <div class="page-heading review-heading"><h1>蒸馏成果</h1><button id="distill-refresh" type="button" class="mini">刷新</button></div>
+    <div class="collection-filters">
+      <select id="analysis-result-kind" aria-label="结果类型"><option value="">蒸馏成果</option><option value="methodology">方法论</option><option value="knowledge">知识体系</option><option value="cleanup">文稿整理</option><option value="summary">历史视频总结</option></select>
+      <select id="analysis-result-topic" aria-label="主题"><option value="">全部主题</option></select>
+    </div>
+    <p id="distill-list-msg" class="form-msg" role="status"></p>
+    <div id="distill-sections"></div>
+  </section>
+
+  <!-- ==================== 指南 ==================== -->
+  <section id="tab-guide" class="tabpanel" role="region" aria-label="填写与报错指南" hidden>
+    <div class="page-heading"><div><h1>填写与报错指南</h1><p class="hint">各转写页可直达对应平台配置。转写模型、取源与请求、简介与内容校验、存储与输出位于「配置 → 公用配置」。</p></div></div>
+    <nav class="guide-jumps" aria-label="指南目录"><a href="#guide-credentials">B站凭据</a><a href="#guide-limits">拦截与限流</a><a href="#guide-download">下载与音轨</a><a href="#guide-quality">内容校验</a><a href="#guide-errors">全部报错</a></nav>
+    <div class="guide-grid">
+      <div class="panel">
+        <h2>B站填写与本机处理</h2>
+        <table class="guide">
+          <thead><tr><th scope="col">参数</th><th scope="col">怎么填</th></tr></thead>
+          <tbody>
+          <tr><td>UP主 UID</td><td>打开该 UP 主主页，网址 <code>space.bilibili.com/你的UID</code> 中「你的UID」对应的数字就是。想按 UP 主批量转写就填它。</td></tr>
+          <tr id="guide-credentials" tabindex="-1"><td>SESSDATA</td><td>登录B站后 F12 → Application → Cookies → bilibili.com → 复制 SESSDATA。这是登录凭证，<b>只留在本机配置文件里</b>，别外传。工作台保存的凭据与独立 Edge 登录状态分别维护。提示登录失效时，在「设置 → B站」更新凭据，使用「测试 B站 配置」核对，再保存。</td></tr>
+          <tr><td>bili_jct</td><td>一般用不上，留空。</td></tr>
+          <tr><td>字幕优先</td><td>优先使用所选语言的字幕，命中后不下载音频、不加载模型；没有对应字幕才进入本地转写。字幕接口报错会明确失败。</td></tr>
+          <tr><td>请求间隔</td><td>B站接口请求、重试和跳转共享最小间隔；下载取本项和下载间隔中较大值。浏览器获取 BV 正常加载页面，不使用此间隔或启动前随机等待，仍遵守风控暂停。本机先以 5 秒观察，不能保证不被拦截。</td></tr>
+          <tr><td>模型</td><td>中文至少 small，纯 CPU 推荐 medium，有显卡上 large-v3。模型首次使用会自动从 ModelScope 下载到本地缓存目录。</td></tr>
+          <tr><td>设备 / 精度</td><td>本机无独显时保持 cpu + int8。有 N 卡才切 cuda + float16。</td></tr>
+          <tr><td>语言</td><td><code>auto</code> 自动检测、<code>zh</code> 中文、<code>en</code> 英文，也可填写其他受支持代码。保留原文，不自动翻译；非中文不使用中文引导词。</td></tr>
+          <tr><td>引导词</td><td>转写时的提示语，能逼出简体与标点。中文别删。</td></tr>
+          <tr><td>模型下载源</td><td>国内网络选 modelscope 或 auto；hf 走 HuggingFace，国内一般连不上。</td></tr>
+          <tr><td>三个目录</td><td>默认值即可。改了以后注意旧产物不会自动迁移。</td></tr>
+          <tr><td>视频列表</td><td>BV 或 HTTPS 视频链接每行一条，先预览接受、重复和拒绝项。列表优先于已保存 UID；本次 UID 与列表不可同时填。B站视频处理全部分 P；抖音页每行填写一个普通或精选视频，最多 100 条；YouTube 单视频区每次填写一个普通视频链接；清单区可填写频道或播放列表，频道只含普通视频。清单中的 Shorts、直播和回放按类型排除；完整核验后可转写普通视频，失败项单独重试。</td></tr>
+          <tr><td>获取投稿或合集的 BV</td><td>粘贴 UP 主主页或投稿首页可采集投稿列表。要采集某个合集，请打开该合集并复制详情链接，例如 <code>https://space.bilibili.com/你的UID/lists/合集ID?type=season</code>。采集按页面顺序跨页去重，确认末页后才标为完整。完整合集可直接启动全部视频的转写，每条视频包含全部分 P。手动导入时每批最多 100 条。需要登录时在独立 Edge 窗口操作，发生拦截或停止时仍可核对已取得的清单。历史任务保留采集结果与批次。</td></tr>
+          <tr><td>平台代理</td><td>本机无法直连 B站或 YouTube 时，先启动本机代理软件，填写完整地址，如 http://127.0.0.1:7897；7897 仅为示例，请替换为实际 HTTP 或混合代理端口，不能只填端口号。程序不自动使用系统代理，仅对应平台使用。B站浏览器“获取 BV”及抖音取源、清单采集暂不支持代理。目标仍通过 HTTPS 验证；留空保留，勾选清除后保存，代理认证信息不回显。</td></tr>
+          <tr><td>最多扫描视频数</td><td>包括已完成后跳过的视频，不代表本轮新增成功数。</td></tr>
+          <tr><td>清单与视频间隔</td><td>清单每页请求 50 条，先收齐本次扫描范围再逐条处理；正常扫描每页首次请求、每个需联网的视频开始前均随机等待 30–120 秒。刚检查成功的第一页可在 60 秒内复用一次，后续页重新核对；更换目标或登录、代理及分页设置后重新获取。手动复验本身不加随机等待，暂时网络错误仍按原规则有限重试。旧批次续跑采用当前分页设置。同一视频字幕转下载不重复等待，已有稿跳过和本地修复不等待。运行任务的随机等待可立即停止，已开始的视频仍处理完再停。</td></tr>
+          </tbody>
+        </table>
+        <p class="hint">配置保存后自动备份上一版到 <code>config.backup.json</code>，改坏了随时可回滚。</p>
+      </div>
+      <div class="panel">
+        <h2 id="guide-xiaoetong" tabindex="-1">小鹅通回放与恢复</h2>
+        <p>在“小鹅通转写”页预览单课链接，明确选择用于看课的 BrowserSkill 浏览器，再验证课程访问。需要登录时点击“登录并验证”，在该任务窗口正常扫码或验证，无需在配置或聊天中提供 Cookie。</p>
+        <p>“该课可访问”只说明这次课时与浏览器验证通过；改变课时或浏览器后验证失效，开始时仍会重新核对权限与媒体。当前支持已结束回放、完整观看及已验证的标准媒体，不支持试看、正在直播、独立域名和未验证课型。</p>
+        <p>专栏目录使用所选浏览器按页采集和保存。停止或重启后可载入历史手动继续。回放候选可以「填入单课」，也可勾选后建立批量队列。队列按选定课时执行，并逐课验证权限。</p>
+        <p>历史任务保留原课时和转写设置，载入历史不会覆盖新任务草稿。继续或重试使用所选浏览器；登录失效后先正常重新登录，再手动恢复原任务。服务重启不自动续跑，识别阶段安全停止后不保存逐秒识别进度。</p>
+      </div>
+      <div class="panel">
+        <h2 id="guide-errors" tabindex="-1">B站报错与恢复</h2>
+        <table class="guide">
+          <thead><tr><th scope="col">错误</th><th scope="col">含义与处理</th></tr></thead>
+          <tbody>
+          <tr id="guide-limits" tabindex="-1"><td>HTTP 412 / -352</td><td>请求可能受到平台风控限制。仅有 412 时无法判断 SESSDATA 是否失效；如果登录接口也确认已退出，请更新工作台保存的 SESSDATA。先等待冷却，再手动“检查是否恢复”。默认冷却 5 分钟；若平台明确指定等待时间，优先采用该时间。可点“取消本地冷却”提前结束本地倒计时，再手动检查。过早检查可能再次被拦，检查通过后可启动新任务或继续本批。</td></tr>
+          <tr><td>HTTP 429 / -799</td><td>按限流暂停。重启或更换凭据不会取消等待；登录成功也不代表字幕或清单已恢复。</td></tr>
+          <tr><td>-101</td><td>请求未登录。请在「设置 → B站」更新 SESSDATA。验证登录并保存后，再重试失败项。</td></tr>
+          <tr><td>字幕始终为空</td><td>没配 SESSDATA，或该视频本来就没有字幕轨。没有字幕的视频会自动转写兜底。</td></tr>
+          <tr><td>权限不足（-403）</td><td>该视频需登录/充电才能访问，跳过即可。</td></tr>
+          <tr><td>视频不存在（-404）</td><td>已被删除或设私，跳过。</td></tr>
+          <tr><td><code>metadata_errors</code></td><td>解码库组合不兼容，请按项目锁定依赖重建独立环境。</td></tr>
+          <tr><td>模型下载 502</td><td>下载源不通。把"模型下载源"改成 modelscope。</td></tr>
+          <tr id="guide-download" tabindex="-1"><td>下载超时 / 音轨不完整</td><td>先检查工作台保存的 B站登录、视频访问权限、网络与对应代理，再重试失败项。浏览器能正常观看，不代表工作台获得了完整音轨。单条下载连同缓存和音轨校验最多 10 分钟，超时终止并保留旧缓存；不要用不完整音轨继续转写。</td></tr>
+          <tr><td>转写较慢</td><td>先查看任务当前阶段。保持默认 medium / CPU / int8；实际耗时受视频和硬件影响，改模型需重新核对识别质量。</td></tr>
+          <tr id="guide-quality" tabindex="-1"><td>内容不匹配 / 待校验</td><td>先查看稿件中的具体校验原因。简介与标题明显不匹配时，BV 返回未处理队列，下一次“继续未处理项”重新转写；无法判断或云端失败则保留候选稿，下次先重试校验。本轮不无限重试。模型校验只辅助发现跑题，不能证明逐字识别正确。</td></tr>
+          <tr><td>下载失败重试</td><td>可恢复的网络错误有限重试；仍失败时查看失败原因，再用“只重试失败项”。</td></tr>
+          </tbody>
+        </table>
+        <p class="hint">运行任务的随机等待可立即停止；清单请求已发出时等本次返回，转写中等待当前分 P 完成。“继续未处理项”恢复本批原范围及识别设置；“只重试失败项”处理已失败条目。两者读取当前保存的凭据和间隔，并复用已保存的分 P。UP 主清单未取完时，尚未发现的数量未知；到达扫描上限后需明确发起新的扫描。</p>
+        <p class="hint">填写测试 BV 号后可校验该视频的元信息。留空时跳过视频检查，登录凭据另行校验。在线审计模型单独显示结果；未启用时显示跳过。B站请求暂停期间仅测试模型。相同配置和测试目标的结果可复用 60 秒，页面会标出检测时间。请在任务结束后再测试。</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ==================== 阅读器 ==================== -->
+<dialog id="reader" class="modal" aria-labelledby="reader-title">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h3 id="reader-title"></h3>
+      <button class="mini" id="reader-close">关闭 (Esc)</button>
+    </div>
+    <div class="modal-meta">
+      <span class="view-switch">
+        <button class="mini active" data-view="md">文稿</button>
+        <button class="mini" data-view="srt">字幕</button>
+        <button class="mini" data-view="txt">纯文本</button>
+      </span>
+      <details id="reader-details"><summary>来源与详情</summary><div class="reader-detail-content"><span id="reader-meta"></span><a id="reader-source" target="_blank" rel="noopener noreferrer">查看来源</a><ul id="reader-parts" aria-label="各分 P 的来源" hidden></ul></div></details>
+    </div>
+    <div class="modal-body" id="reader-body"></div>
+  </div>
+</dialog>
+
+<dialog id="distill-detail-dialog" class="modal" aria-labelledby="distill-detail-title">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h3 id="distill-detail-title">蒸馏任务详情</h3>
+      <button id="distill-detail-close" class="mini" type="button" autofocus>关闭 (Esc)</button>
+    </div>
+    <div class="modal-body">
+      <div class="actions"><a id="distill-artifact" hidden download>下载蒸馏产物</a><button id="distill-delete" type="button" hidden>删除任务…</button></div>
+      <p id="distill-detail-feedback" class="form-msg" role="status"></p>
+      <button id="distill-detail-retry" class="mini" type="button" hidden>重试读取</button>
+      <section id="distill-detail-content" hidden>
+        <div class="distill-detail-overview" aria-live="polite">
+          <p id="distill-detail-overview"></p>
+          <p id="distill-detail-research" class="hint"></p>
+          <progress id="distill-detail-progress" aria-label="文稿处理进度"></progress>
+          <p id="distill-detail-note" class="hint"></p>
+        </div>
+        <button id="distill-detail-result" type="button" class="mini" hidden>查看成果</button>
+        <section id="distill-detail-errors" hidden>
+          <h4>异常记录</h4>
+          <ul id="distill-detail-error-list"></ul>
+        </section>
+        <h4>来源稿件</h4>
+        <p id="distill-detail-scope" class="muted"></p>
+        <ol id="distill-detail-sources"></ol>
+      </section>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="analysis-dialog" class="modal" aria-labelledby="analysis-detail-title">
+  <div class="modal-panel">
+    <header class="result-header">
+      <div class="result-heading"><h2 id="analysis-detail-title">成果详情</h2><p id="analysis-meta" class="hint"></p></div>
+      <div id="analysis-skill" class="result-actions" hidden>
+        <a id="skill-download" download>导出人物 Skill（ZIP）</a>
+        <button id="skill-build" type="button" aria-expanded="false" aria-controls="skill-preview">预览与导入说明</button>
+      </div>
+      <button type="button" id="analysis-close" aria-label="关闭成果详情" title="关闭（Esc）">关闭</button>
+    </header>
+    <div class="modal-body">
+      <p id="analysis-result-msg" class="form-msg" role="status"></p>
+      <section id="analysis-detail" hidden>
+        <p id="skill-status" class="form-msg" role="status"></p>
+        <section id="skill-preview" class="panel" hidden aria-label="Skill 预览与导入说明">
+          <h3>将 Skill 用于新问题</h3>
+          <p>下载 ZIP 后，在支持技能包导入的工具中选择该文件。若工具从本地读取技能，请解压并保留含 <code>SKILL.md</code> 的整个文件夹。在 Codex 项目中可放入 <code>.agents/skills/</code>。</p>
+          <p id="skill-scope"></p>
+          <label for="skill-file">预览包内文件</label>
+          <select id="skill-file"></select><pre id="skill-text" tabindex="0"></pre>
+        </section>
+        <details id="analysis-provenance" class="analysis-sources"><summary>来源、提示词与逐视频笔记</summary><div id="analysis-sources"></div></details>
+        <p id="analysis-coverage" class="hint"></p>
+        <div id="analysis-content" class="reader-markdown"></div>
+        <details id="analysis-research" hidden><summary>研究观点、方法与证据追溯</summary><div id="analysis-research-links"></div></details>
+        <form id="analysis-apply" hidden>
+          <h2>用这套方法分析新问题</h2>
+          <p id="analysis-apply-model-hint" class="hint" role="status"></p>
+          <div class="field"><label for="analysis-question">你的问题</label><textarea id="analysis-question" rows="3" maxlength="4000"></textarea></div>
+          <button class="primary" type="submit" id="analysis-ask" disabled>应用方法论</button>
+          <p id="analysis-answer-msg" class="form-msg" role="status"></p>
+          <div id="analysis-answer"></div>
+        </form>
+      </section>
+    </div>
+  </div>
+</dialog>
+<dialog id="delete-task-dialog" aria-labelledby="delete-task-title">
+  <form id="delete-task-form">
+    <h2 id="delete-task-title">删除任务</h2>
+    <p id="delete-task-target"></p>
+    <div class="field"><label><input type="checkbox" id="delete-task-artifacts"> 同时删除可确认归属的产物</label></div>
+    <p class="hint">删除后无法恢复。共享文件与归属无法确认的文件会保留。</p>
+    <p id="delete-task-feedback" class="form-msg err" role="alert"></p>
+    <div class="actions"><button type="button" id="delete-task-cancel" autofocus>取消</button><button class="primary" id="delete-task-confirm" type="submit">确认删除</button></div>
+  </form>
+</dialog>
+<script src="/static/analysis_graph.js?v=1.4.1"></script>
+<script src="/static/analysis_topics.js?v=1.4.1"></script>
+<script src="/static/analysis.js?v=1.4.1"></script>
+<script src="/static/research.js?v=1.1.0"></script>
+<script src="/static/youtube.js?v=1.4.1"></script>
+<script src="/static/xiaoetong.js?v=1.4.1"></script>
+<script src="/static/workbench.js?v=1.4.1"></script>
+<script src="/static/app.js?v=1.4.1"></script>
+<script src="/static/task-artifacts.js?v=1.4.1"></script>
+</body>
+</html>
